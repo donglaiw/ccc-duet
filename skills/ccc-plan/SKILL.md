@@ -36,7 +36,7 @@ Do not write `.done`.
 
 ## Rules
 
-* Do not edit code during planning. Follow the run's caveman level (`run.md` `caveman:`; absent or `off` = normal prose). Include concrete verification and answer every prior ID once in `Changes Since Previous Plan Version`.
+* Do not edit code during planning. Follow the run's caveman level (`run.md` `caveman:`; absent or `off` = normal prose) and ponytail level (`run.md` `ponytail:`; absent or `off` = none; otherwise apply protocol `## Ponytail Mode` for `plan_vN`). Include concrete verification and answer every prior ID once in `Changes Since Previous Plan Version`.
 * The configured planner owns this stage.
 * Keep the plan scoped to the task.
 * For `plan_v1+`, directly address the prior plan review findings in `Changes Since Previous Plan Version`.

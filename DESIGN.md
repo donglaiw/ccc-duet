@@ -23,6 +23,7 @@ Optional arguments may appear in any order.
 | rounds | `p1-c1`, `p2-c2`, `p3-c2`, etc. | `p2-c2` |
 | mode | `manual`, `normal`, `auto` | `normal` |
 | `caveman=...` | `off`, `lite`, `full`, `ultra` | `caveman=off` |
+| `ponytail=...` | `off`, `lite`, `full`, `ultra` | `ponytail=off` |
 
 Stages owned by the current coordinator session run directly. Stages owned by the other agent use a CLI subprocess and consume prompt budget.
 
@@ -73,6 +74,8 @@ When `<CCC_HOME>` cannot be resolved, CCC stops as `blocked`. It does not recons
 | `CCC_REVIEW_PROMPT_MAX_BYTES` | integer byte limit | Maximum UTF-8 byte length of a cross-agent review prompt. Default: `200000`. |
 | `CCC_CAVEMAN` | `off`, `lite`, `full`, `ultra` | Default caveman level when `caveman=...` is omitted on a new run. |
 | `CCC_CAVEMAN_SKILL` | absolute path | caveman `SKILL.md` to use instead of the installed one. |
+| `CCC_PONYTAIL` | `off`, `lite`, `full`, `ultra` | Default ponytail level when `ponytail=...` is omitted on a new run. |
+| `CCC_PONYTAIL_SKILL` | absolute path | ponytail `SKILL.md` to use instead of the installed one. |
 | `CCC_REVIEW_DIFF_BUDGET` | integer bytes, or `off` | Diff size above which code-review prompts switch to tiered mode (full diffs for top-priority files, summaries for the rest). Default: `60000`. |
 | `CCC_REVIEW_SOURCE_GLOBS` | colon-separated `fnmatch` patterns | Paths that tiered review must treat as source (for repos whose product is Markdown or config). |
 | `CCC_HOME` | absolute path | Directory holding `protocol/CCC_PROTOCOL.md` and `scripts/`. Overrides skill-directory resolution; useful when the skills are installed as copies but you want them to track a checkout. |
@@ -127,6 +130,14 @@ Most savings are structural and always on: finding and question IDs make review 
 Prose compression is **opt-in**. `caveman=lite|full|ultra` applies the [caveman](https://github.com/JuliusBrussee/caveman) skill to plan, code-summary, and review artifacts, cross-agent prompts, and reviewer replies. The default is `caveman=off` because compressed prose can degrade model reasoning and drop nuance, and CCC optimizes for plan and code quality first. Raw transcripts, `task.md`, `run.md`, code, comments, repository docs, and messages to the user are never compressed. Caveman's own guidance keeps persisted files in normal prose; CCC deliberately overrides that only for its own agent-to-agent artifacts, and only when a run opts in.
 
 `scripts/ccc-install.sh` installs caveman's `skills/caveman/SKILL.md` pinned by commit and SHA-256 and writes a `.ccc-pin` record; `scripts/ccc-check-install.sh` reports it and flags a modified pinned copy. A failed download only warns, since `caveman=off` runs do not need it; a run that asks for a level without the skill blocks at start. Bumping the pin means reviewing upstream and updating `CAVEMAN_REF` and `CAVEMAN_SHA256` together.
+
+## Code Economy
+
+`ponytail=lite|full|ultra` applies the [ponytail](https://github.com/DietrichGebert/ponytail) skill ("lazy senior dev": the smallest complete change) to the run's scope and code, not its prose. The planner plans the smallest complete change and names what it left out; the coder implements the approved plan by ponytail's ladder and records what it skipped or did not check in `## Risks and Unknowns`; both reviews also look for scope and code the task does not need. It is orthogonal to caveman: caveman shortens how artifacts are written, ponytail shrinks what gets built.
+
+The default is `ponytail=off`, and the level never outranks the run: `task.md`, the approved plan, and the protocol win, so ponytail cannot drop a requirement, plan item, test, or verification step, and its never-cut list (trust-boundary validation, data-loss handling, security, accessibility) holds at every level. Removable code is a `[minor]` finding unless it touches correctness, safety, contracts, behavior, or verification, so the existing verdict rules decide when it blocks. Ponytail's chat-session behavior (switch commands, persistence, closing lines in a reply) is replaced by the `run.md` level and the artifact sections. At `ultra` the planner may question parts of the task, which can mean more human decisions in `normal` mode; enable it for engineering changes, not where provenance, logging, or evaluation code is the point.
+
+The pin works like caveman's: `ccc-install.sh` installs upstream `skills/ponytail/SKILL.md` by commit and SHA-256 with a `.ccc-pin` record, `ccc-check-install.sh` reports it, a failed download only warns, and a run that asks for a level without the skill blocks at start. Bump `PONYTAIL_REF` and `PONYTAIL_SHA256` together after reviewing upstream.
 
 Large diffs are budgeted (`scripts/ccc-diff-summary.sh`, `CCC_REVIEW_DIFF_BUDGET`, default 60000 raw diff bytes). Under the budget the reviewer sees every file in full, so small changes are unaffected. Over it, source and test files are still always shown in full; only docs, generated/lock/vendored files, and binaries can be reduced to stats plus hunk headers. The reviewer must `NEED` or `SKIP` each summarized file, and `NEED` is served in one follow-up call. This keeps review quality for code intact: the savings come only from files where a line-by-line read rarely finds bugs. A validator guard refuses any approval verdict if a source or test file is recorded as `unreviewed`. Repositories whose product is Markdown or config mark those paths as source with `CCC_REVIEW_SOURCE_GLOBS`.
 

@@ -44,6 +44,47 @@ Selection precedence:
 
 The level is persisted in `run.md` `## Runtime` as `caveman:` with `caveman_source: explicit|env|default|persisted`. A missing `caveman:` line means `off`. `/ccc resume` reuses the persisted level unless an explicit `caveman=<level>` replaces it.
 
+## Ponytail Mode
+
+Ponytail mode is an **opt-in** code-economy level: it steers plans and code toward the smallest complete change and adds unneeded code to what reviews look for. The default is `ponytail=off`: stages follow this protocol alone. It is independent of caveman mode (caveman governs how artifacts are worded; ponytail governs how much scope and code the run produces); both may be set.
+
+Levels are the ponytail skill's own:
+
+```text
+off    default; no ponytail rules
+lite   ponytail lite: build what the task asks; name a smaller option in one line instead of taking it
+full   ponytail full: the smallest complete change, by the skill's ladder (needed? -> already in the codebase -> standard library -> installed dependency -> one line -> minimum code)
+ultra  ponytail ultra: full, and the plan also questions any part of the task the need does not justify
+```
+
+The rules come from the `ponytail` skill (upstream `DietrichGebert/ponytail`, `skills/ponytail/SKILL.md`, MIT), which `<CCC_HOME>/scripts/ccc-install.sh` installs pinned by commit and SHA-256. Resolve its `SKILL.md` in this order: `$CCC_PONYTAIL_SKILL`; `ponytail/SKILL.md` next to the installed `ccc` skill directory; `~/.claude/skills/ponytail/SKILL.md`. If a level other than `off` is selected and none resolves, the run is blocked at start; do not improvise ponytail rules from memory.
+
+When the level is not `off`, by stage:
+
+* `plan_vN`: plan the smallest complete change at the selected level. `## Scope` names, one line each, what was deliberately left out (at `lite`, the smaller option not taken). At `ultra`, `## Risks and Questions` asks about each part of the task the need does not justify; the plan still covers `task.md` until the user narrows it.
+* `plan_vN_review`: also check the plan for scope beyond the task's need: features, options, abstractions, configuration, or new dependencies nobody asked for.
+* `code_vN`: implement the approved plan by the skill's rules at the selected level. A deliberate shortcut with a known limit gets the skill's code comment `shortcut: <the limit>, <when to upgrade>`. `## Risks and Unknowns` carries the skill's closing note: what was skipped or not checked.
+* `review_vN`: also check the diff for lines, wrappers, abstractions, options, or dependencies the approved plan does not need, reimplemented code the codebase or standard library already provides, and `shortcut:` comments without a limit and upgrade path.
+* Reviewers grade these by the severity rule in `## Verdicts`: removable code that does not affect correctness, safety, data integrity, public contracts, user-visible behavior, or verification is `[minor]`.
+
+Ponytail never overrides the run:
+
+* `task.md`, the approved plan, and this protocol take precedence. Ponytail never drops a task requirement, plan item, acceptance criterion, required test, or verification step. Its "one small test" is a floor, not a replacement for the plan's `## Verification Plan`.
+* The skill's never-cut list holds at every level: validation at trust boundaries, error handling that prevents data loss, security, accessibility.
+* The skill's session behavior does not apply: the level comes only from `run.md`; its `/ponytail` switch commands, "stop ponytail", and persistence are ignored; its closing lines go into the artifact sections named above, not a chat reply.
+* Finding IDs, verdicts, artifact sections, the git baseline, and the no-commit rule are unchanged.
+* In-session stages load the resolved ponytail skill at the selected level. Cross-agent prompts embed the resolved `SKILL.md` text plus one line: `Ponytail level: <level>. Apply to scope and code choices for this stage only; task.md, the approved plan, and the CCC protocol take precedence.`
+
+Selection precedence:
+
+```text
+1. ponytail=<level> in the command.
+2. Else CCC_PONYTAIL, when it is a valid level.
+3. Else off.
+```
+
+The level is persisted in `run.md` `## Runtime` as `ponytail:` with `ponytail_source: explicit|env|default|persisted`. A missing `ponytail:` line means `off`. `/ccc resume` reuses the persisted level unless an explicit `ponytail=<level>` replaces it.
+
 ## CCC Home
 
 `<CCC_HOME>` is the directory that ships this protocol and the CCC scripts. It is **not** the target repository, and it is not the current working directory. Every skill resolves it before doing anything else, in this order:
@@ -102,8 +143,8 @@ CCC uses non-interactive companion calls. It must not ask the user to run `/code
 ## Syntax
 
 ```text
-/ccc <output_folder> "<task>" [pN-cM] [manual|normal|auto] [plan-code=<planner>-<coder>] [caveman=off|lite|full|ultra]
-/ccc resume <output_folder> [manual|normal|auto] [plan-code=<planner>-<coder>] [caveman=off|lite|full|ultra]
+/ccc <output_folder> "<task>" [pN-cM] [manual|normal|auto] [plan-code=<planner>-<coder>] [caveman=off|lite|full|ultra] [ponytail=off|lite|full|ultra]
+/ccc resume <output_folder> [manual|normal|auto] [plan-code=<planner>-<coder>] [caveman=off|lite|full|ultra] [ponytail=off|lite|full|ultra]
 /ccc cancel <output_folder> "<reason>"
 ```
 
@@ -127,6 +168,7 @@ plan-code  claude-codex
 rounds     p2-c2
 mode       normal
 caveman    off
+ponytail   off
 ```
 
 `pN-cM` is the required rounds syntax. It means:
@@ -264,6 +306,8 @@ session_detected: <claude|codex|unknown>
 plan_code_source: <explicit|env|default|persisted>
 caveman: <off|lite|full|ultra>              # optional; absent means off
 caveman_source: <explicit|env|default|persisted>  # required when caveman is present
+ponytail: <off|lite|full|ultra>             # optional; absent means off
+ponytail_source: <explicit|env|default|persisted> # required when ponytail is present
 ccc_home: <absolute path>          # optional provenance
 protocol_sha256: <sha256>          # optional snapshot provenance
 ```
@@ -415,7 +459,7 @@ Protocol snapshots come from `<CCC_HOME>/scripts/ccc-protocol-sections.sh <proto
 | code_vN | Finding IDs, Artifact Contracts, Git Review Baseline |
 | review_vN | Finding IDs, Review Prompt Contract, Verdicts, Git Review Baseline, Review Diff Budget |
 
-When `caveman` is not `off`, also embed `Caveman Mode` and the resolved caveman `SKILL.md`.
+When `caveman` is not `off`, also embed `Caveman Mode` and the resolved caveman `SKILL.md`. When `ponytail` is not `off`, also embed `Ponytail Mode` and the resolved ponytail `SKILL.md`.
 
 Reviewers do not receive Artifact Contracts; they reply in the compact format above. The coordinator reads the full protocol once per invocation, may record its hash, and writes the attested artifact.
 

@@ -41,3 +41,7 @@ jobs:
           grep -q "^caveman: pinned " "$RUNNER_TEMP/check.txt"
           scripts/ccc-install.sh --dest "$RUNNER_TEMP/skills-nocave" --no-caveman
           test ! -e "$RUNNER_TEMP/skills-nocave/caveman"
+          # The pinned ponytail skill must install and verify.
+          grep -q "^ponytail: pinned " "$RUNNER_TEMP/check.txt"
+          scripts/ccc-install.sh --dest "$RUNNER_TEMP/skills-nopony" --no-ponytail
+          test ! -e "$RUNNER_TEMP/skills-nopony/ponytail"

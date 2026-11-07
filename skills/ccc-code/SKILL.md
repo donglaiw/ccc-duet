@@ -41,6 +41,7 @@ Do not write `.done`.
 ## Rules
 
 * Implement, verify, summarize actual diff; follow the run's caveman level for `code_vN.md` (absent or `off` = normal prose); never compress code or comments.
+* When the run's ponytail level (`run.md` `ponytail:`) is not `off`, apply protocol `## Ponytail Mode` for `code_vN`: smallest complete change for the approved plan, never dropping a plan item, test, or verification step.
 * Keep required headings, baseline keys, and `Initial implementation.` verbatim for v0.
 * The configured coder owns this stage.
 * Include the protocol-defined git baseline in `code_vN.md`.

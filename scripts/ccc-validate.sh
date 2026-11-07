@@ -126,15 +126,16 @@ def parse_run_md() -> tuple[str, str, dict]:
         err("run.md: Runtime session_detected must be claude, codex, or unknown")
     if plan_code_source not in {"explicit", "env", "default", "persisted"}:
         err("run.md: Runtime plan_code_source must be explicit, env, default, or persisted")
-    caveman = runtime.get("caveman")
-    caveman_source = runtime.get("caveman_source")
-    if caveman is not None:
-        if caveman not in {"off", "lite", "full", "ultra"}:
-            err("run.md: Runtime caveman must be off, lite, full, or ultra")
-        if caveman_source not in {"explicit", "env", "default", "persisted"}:
-            err("run.md: Runtime caveman_source must be explicit, env, default, or persisted")
-    elif caveman_source is not None:
-        err("run.md: Runtime caveman_source requires caveman")
+    for opt in ("caveman", "ponytail"):
+        level = runtime.get(opt)
+        source = runtime.get(f"{opt}_source")
+        if level is not None:
+            if level not in {"off", "lite", "full", "ultra"}:
+                err(f"run.md: Runtime {opt} must be off, lite, full, or ultra")
+            if source not in {"explicit", "env", "default", "persisted"}:
+                err(f"run.md: Runtime {opt}_source must be explicit, env, default, or persisted")
+        elif source is not None:
+            err(f"run.md: Runtime {opt}_source requires {opt}")
 
     rounds = key_values(section(text, "Rounds"))
     for key in ("plan_rounds", "revision_rounds"):

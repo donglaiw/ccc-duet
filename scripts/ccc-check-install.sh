@@ -58,22 +58,24 @@ for skill in "${SKILLS[@]}"; do
   fi
 done
 
-# Caveman is optional (runs default to caveman=off). Report it; a pinned copy
-# whose bytes no longer match its pin is an error.
-cave="$TARGET/caveman"
-if [ -f "$cave/SKILL.md" ]; then
-  if [ -f "$cave/.ccc-pin" ]; then
-    want="$(awk '/^sha256: /{print $2}' "$cave/.ccc-pin")"
-    if command -v sha256sum >/dev/null 2>&1; then got="$(sha256sum "$cave/SKILL.md" | awk '{print $1}')"
-    else got="$(shasum -a 256 "$cave/SKILL.md" | awk '{print $1}')"; fi
-    [ "$got" = "$want" ] || err "caveman: SKILL.md does not match .ccc-pin sha256"
-    echo "caveman: pinned $(awk '/^ref: /{print $2}' "$cave/.ccc-pin")"
+# Caveman and ponytail are optional (runs default to off). Report each; a
+# pinned copy whose bytes no longer match its pin is an error.
+for opt in caveman ponytail; do
+  d="$TARGET/$opt"
+  if [ -f "$d/SKILL.md" ]; then
+    if [ -f "$d/.ccc-pin" ]; then
+      want="$(awk '/^sha256: /{print $2}' "$d/.ccc-pin")"
+      if command -v sha256sum >/dev/null 2>&1; then got="$(sha256sum "$d/SKILL.md" | awk '{print $1}')"
+      else got="$(shasum -a 256 "$d/SKILL.md" | awk '{print $1}')"; fi
+      [ "$got" = "$want" ] || err "$opt: SKILL.md does not match .ccc-pin sha256"
+      echo "$opt: pinned $(awk '/^ref: /{print $2}' "$d/.ccc-pin")"
+    else
+      echo "$opt: present (not installed by CCC; unpinned)"
+    fi
   else
-    echo "caveman: present (not installed by CCC; unpinned)"
+    echo "$opt: not installed (optional; needed only for $opt=lite|full|ultra)"
   fi
-else
-  echo "caveman: not installed (optional; needed only for caveman=lite|full|ultra)"
-fi
+done
 
 if [ "$errors" -ne 0 ]; then
   echo "ccc-check-install: $errors problem(s) in $TARGET" >&2

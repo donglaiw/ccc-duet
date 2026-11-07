@@ -39,7 +39,7 @@ Do not write `.done`.
 * If the coder is the current session's agent, perform the review directly.
 * If the coder is `codex`, run `codex exec --sandbox read-only --output-last-message <RUN>/state/plan_vN_review.review.raw.md -` from the repository root.
 * If the coder is `claude`, run `claude --print --output-format text --no-session-persistence --tools ""` from the repository root and capture stdout to `state/plan_vN_review.review.raw.md`.
-* Include embedded protocol snapshot, exact byte log, caveman embedding when the run level is not `off`, compact reply contract, and complete required artifacts; v1+ uses delta handoff. If over `CCC_REVIEW_PROMPT_MAX_BYTES`, block.
+* Include embedded protocol snapshot, exact byte log, caveman and ponytail embeddings when each run level is not `off`, compact reply contract, and complete required artifacts; v1+ uses delta handoff. If over `CCC_REVIEW_PROMPT_MAX_BYTES`, block.
 * Use the plan-review prompt template from `<CCC_HOME>/protocol/CCC_PROTOCOL.md`.
 * Tell the reviewer to evaluate only the artifacts and text included in the prompt, without inspecting other repository files.
 * Tell reviewer: no edits; inspect only included text; emit only `READY`, finding IDs, and questions tagged `[minor]`/`[major]`.

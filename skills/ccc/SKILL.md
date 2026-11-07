@@ -20,11 +20,11 @@ If none resolves, the install is incomplete: stop with `Status: blocked`, report
 
 ## Coordinator Checklist
 
-1. Parse the requested CCC action: default start, `resume`, or `cancel`, optional mode `manual`, `normal`, or `auto`, optional `plan-code=<planner>-<coder>`, optional `caveman=off|lite|full|ultra`, and optional rounds `pN-cM`; mode is not persisted and `resume` defaults to `normal`.
+1. Parse the requested CCC action: default start, `resume`, or `cancel`, optional mode `manual`, `normal`, or `auto`, optional `plan-code=<planner>-<coder>`, optional `caveman=off|lite|full|ultra`, optional `ponytail=off|lite|full|ultra`, and optional rounds `pN-cM`; mode is not persisted and `resume` defaults to `normal`.
 2. Resolve the explicit output folder.
 3. Create the run folder, `artifacts/`, and `state/` if needed.
 4. Run `<CCC_HOME>/scripts/ccc-detect-session.sh` and record `session_detected`; the current session remains the coordinator.
-5. Resolve `plan-code`, defaulting to `claude-codex`; explicit `plan-code=...` wins, then `CCC_PLAN_CODE`, then default. Resolve `caveman`: explicit `caveman=...` wins; else on resume the persisted value; else on start `CCC_CAVEMAN`; else `off`; record `caveman:` and `caveman_source:` in `## Runtime`. If the level is not `off`, resolve the caveman `SKILL.md` per the protocol `## Caveman Mode` or initialize the run as blocked.
+5. Resolve `plan-code`, defaulting to `claude-codex`; explicit `plan-code=...` wins, then `CCC_PLAN_CODE`, then default. Resolve `caveman`: explicit `caveman=...` wins; else on resume the persisted value; else on start `CCC_CAVEMAN`; else `off`; record `caveman:` and `caveman_source:` in `## Runtime`. If the level is not `off`, resolve the caveman `SKILL.md` per the protocol `## Caveman Mode` or initialize the run as blocked. Resolve `ponytail` the same way (`ponytail=...`, persisted value, `CCC_PONYTAIL`, `off`), record `ponytail:` and `ponytail_source:`, and resolve its `SKILL.md` per `## Ponytail Mode` or initialize the run as blocked.
 6. For a new start, confirm required companion CLIs exit successfully, using `<CCC_HOME>/scripts/ccc-check-agent-cli.sh <agent>` when practical, or initialize the run as blocked.
 7. For a new start, write `task.md` and initialize `run.md`, including `## Runtime` and the git baseline required by the protocol.
 8. Determine the next stage from `.done` files and artifact verdicts.

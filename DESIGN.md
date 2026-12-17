@@ -1,13 +1,13 @@
 # CCC Design
 
-CCC is a file-based protocol for making one incremental code change safer through structured cross-review between Claude Code and Codex. This document covers the design rationale, full configuration, runtime contract, and related work. The canonical protocol lives in [protocol/CCC_PROTOCOL.md](protocol/CCC_PROTOCOL.md).
+CCC is a file-based protocol for making one incremental code change safer through structured cross-review between Claude Code, Codex, and Antigravity (`agy`). This document covers the design rationale, full configuration, runtime contract, and related work. The canonical protocol lives in [protocol/CCC_PROTOCOL.md](protocol/CCC_PROTOCOL.md).
 
 ## Design Rationale
 
 Most coding-agent projects are either single-agent editing tools or broad multi-agent frameworks. CCC is deliberately specific:
 
-- **Planning and implementation are configurable.** Use the default `claude-codex`, reverse it with `codex-claude`, or run same-agent protocol-discipline loops.
-- **The current session is the coordinator.** Coordinate from Claude or Codex without changing the artifact contract.
+- **Planning and implementation are configurable.** Use the default `claude-codex`, pair any two of `claude`, `codex`, and `agy` (such as `agy-claude` or `codex-agy`), or run same-agent protocol-discipline loops.
+- **The current session is the coordinator.** Coordinate from Claude, Codex, or Antigravity (`agy`) without changing the artifact contract.
 - **Artifacts are the interface.** Plans, reviews, code summaries, raw transcripts, and `.done` sentinels live in the run folder.
 - **Review is bounded.** Rounds are explicit, so disagreement terminates as `blocked`, `complete`, or `APPROVE_AUTO_OVERRIDE` instead of looping forever.
 - **No framework runtime is required.** CCC is a protocol plus skills and shell scripts, not a daemon, service, database, or graph engine.
@@ -19,7 +19,7 @@ Optional arguments may appear in any order.
 
 | Argument | Values | Default |
 |---|---|---|
-| `plan-code=...` | `claude-codex`, `codex-claude`, `claude-claude`, `codex-codex` | `plan-code=claude-codex` |
+| `plan-code=...` | any `<planner>-<coder>` pair from `{claude, codex, agy}` | `plan-code=claude-codex` |
 | rounds | `p1-c1`, `p2-c2`, `p3-c2`, etc. | `p2-c2` |
 | mode | `manual`, `normal`, `auto` | `normal` |
 | `caveman=...` | `off`, `lite`, `full`, `ultra` | `caveman=off` |
@@ -42,8 +42,13 @@ Examples:
 |---|---|
 | `plan-code=claude-codex` | Claude plans and reviews code; Codex reviews plans and implements. |
 | `plan-code=codex-claude` | Codex plans and reviews code; Claude reviews plans and implements. |
+| `plan-code=agy-claude` | Antigravity (`agy`) plans and reviews code; Claude reviews plans and implements. |
+| `plan-code=claude-agy` | Claude plans and reviews code; Antigravity (`agy`) reviews plans and implements. |
+| `plan-code=codex-agy` | Codex plans and reviews code; Antigravity (`agy`) reviews plans and implements. |
+| `plan-code=agy-codex` | Antigravity (`agy`) plans and reviews code; Codex reviews plans and implements. |
 | `plan-code=claude-claude` | Claude owns every stage. Protocol-discipline-only mode, not cross-model review. |
 | `plan-code=codex-codex` | Codex owns every stage. Protocol-discipline-only mode, not cross-model review. |
+| `plan-code=agy-agy` | Antigravity (`agy`) owns every stage. Protocol-discipline-only mode, not cross-model review. |
 
 Modes:
 
@@ -70,7 +75,8 @@ When `<CCC_HOME>` cannot be resolved, CCC stops as `blocked`. It does not recons
 
 | Variable | Values | Purpose |
 |---|---|---|
-| `CCC_PLAN_CODE` | `claude-codex`, `codex-claude`, `claude-claude`, `codex-codex` | Default stage assignment when `plan-code=...` is omitted. |
+| `CCC_PLAN_CODE` | any `<planner>-<coder>` pair from `{claude, codex, agy}` | Default stage assignment when `plan-code=...` is omitted. |
+| `CCC_AGY_BIN` | command name or path | Executable invoked by `scripts/ccc-agy-exec.sh` and `ccc-check-agent-cli.sh agy`. Default: `agy`. |
 | `CCC_REVIEW_PROMPT_MAX_BYTES` | integer byte limit | Maximum UTF-8 byte length of a cross-agent review prompt. Default: `200000`. |
 | `CCC_CAVEMAN` | `off`, `lite`, `full`, `ultra` | Default caveman level when `caveman=...` is omitted on a new run. |
 | `CCC_CAVEMAN_SKILL` | absolute path | caveman `SKILL.md` to use instead of the installed one. |
@@ -87,7 +93,8 @@ Values are case-sensitive. Invalid values are treated as absent.
 ```text
 CLAUDECODE=1 or CLAUDE_CODE_SESSION_ID present -> claude
 CODEX_CI=1 -> codex
-both present -> unknown
+ANTIGRAVITY_AGENT=1 or ANTIGRAVITY_CONVERSATION_ID present -> agy
+more than one agent's markers present -> unknown
 otherwise -> unknown
 ```
 
@@ -98,10 +105,10 @@ Detection is diagnostic. The current session remains the coordinator.
 `run.md` records:
 
 ```text
-planner: <claude|codex>
-coder: <claude|codex>
-plan_code: <claude-codex|codex-claude|claude-claude|codex-codex>
-session_detected: <claude|codex|unknown>
+planner: <claude|codex|agy>
+coder: <claude|codex|agy>
+plan_code: <planner>-<coder>
+session_detected: <claude|codex|agy|unknown>
 plan_code_source: <explicit|env|default|persisted>
 ccc_home: <absolute path>          # optional provenance
 ```

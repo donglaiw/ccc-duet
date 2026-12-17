@@ -42,6 +42,7 @@ Do not write `.done`.
 * If `HEAD` differs from `run_start_ref`, stop as blocked because commits are not allowed during a CCC run.
 * If the planner is `codex` and the baseline is empty-tree, use the same `codex exec --sandbox read-only` reviewer command and include the protocol's fallback prompt and diff commands.
 * If the planner is `claude`, run `claude --print --output-format text --no-session-persistence --tools ""` from the repository root and capture stdout to `state/review_vN.review.raw.md`.
+* If the planner is `agy`, run `<CCC_HOME>/scripts/ccc-agy-exec.sh --read-only --output-last-message <RUN>/state/review_vN.review.raw.md` from the repository root.
 * Include embedded protocol snapshot, caveman and ponytail embeddings when each run level is not `off`, exact byte log, complete current diff, and compact reply contract; v1+ gets prior review Findings/Questions/VERDICT. If over the prompt ceiling, block.
 * Use the code-review prompt template from `<CCC_HOME>/protocol/CCC_PROTOCOL.md`.
 * Tell the reviewer to evaluate only the artifacts and diffs included in the prompt, without inspecting other repository files.

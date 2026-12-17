@@ -2,7 +2,7 @@
 
 This file is the canonical CCC workflow specification. README files and skills should point here instead of repeating these rules.
 
-CCC is a single-session coordinator workflow for one incremental code change. The current agent session is the coordinator. CCC assigns planning and coding stages to Claude or Codex, writes versioned artifacts, and stops at a clear verdict.
+CCC is a single-session coordinator workflow for one incremental code change. The current agent session is the coordinator. CCC assigns planning and coding stages to Claude, Codex, or Antigravity (`agy`), writes versioned artifacts, and stops at a clear verdict.
 
 Do not use `.ccc/current_run`; the output folder is always explicit.
 
@@ -25,7 +25,7 @@ ultra  caveman ultra: maximal compression
 
 Wenyan levels are not supported: cross-agent artifacts must stay in the run's working language.
 
-The style rules come from the `caveman` skill (upstream `JuliusBrussee/caveman`, `skills/caveman/SKILL.md`), which `<CCC_HOME>/scripts/ccc-install.sh` installs pinned by commit and SHA-256. Resolve its `SKILL.md` in this order: `$CCC_CAVEMAN_SKILL`; `caveman/SKILL.md` next to the installed `ccc` skill directory; `~/.claude/skills/caveman/SKILL.md`. If a level other than `off` is selected and none resolves, the run is blocked at start; do not improvise caveman rules from memory.
+The style rules come from the `caveman` skill (upstream `JuliusBrussee/caveman`, `skills/caveman/SKILL.md`), which `<CCC_HOME>/scripts/ccc-install.sh` installs pinned by commit and SHA-256. Resolve its `SKILL.md` in this order: `$CCC_CAVEMAN_SKILL`; `caveman/SKILL.md` next to the installed `ccc` skill directory; `~/.claude/skills/caveman/SKILL.md`; `~/.gemini/config/skills/caveman/SKILL.md`. If a level other than `off` is selected and none resolves, the run is blocked at start; do not improvise caveman rules from memory.
 
 When the level is not `off`:
 
@@ -57,7 +57,7 @@ full   ponytail full: the smallest complete change, by the skill's ladder (neede
 ultra  ponytail ultra: full, and the plan also questions any part of the task the need does not justify
 ```
 
-The rules come from the `ponytail` skill (upstream `DietrichGebert/ponytail`, `skills/ponytail/SKILL.md`, MIT), which `<CCC_HOME>/scripts/ccc-install.sh` installs pinned by commit and SHA-256. Resolve its `SKILL.md` in this order: `$CCC_PONYTAIL_SKILL`; `ponytail/SKILL.md` next to the installed `ccc` skill directory; `~/.claude/skills/ponytail/SKILL.md`. If a level other than `off` is selected and none resolves, the run is blocked at start; do not improvise ponytail rules from memory.
+The rules come from the `ponytail` skill (upstream `DietrichGebert/ponytail`, `skills/ponytail/SKILL.md`, MIT), which `<CCC_HOME>/scripts/ccc-install.sh` installs pinned by commit and SHA-256. Resolve its `SKILL.md` in this order: `$CCC_PONYTAIL_SKILL`; `ponytail/SKILL.md` next to the installed `ccc` skill directory; `~/.claude/skills/ponytail/SKILL.md`; `~/.gemini/config/skills/ponytail/SKILL.md`. If a level other than `off` is selected and none resolves, the run is blocked at start; do not improvise ponytail rules from memory.
 
 When the level is not `off`, by stage:
 
@@ -117,11 +117,12 @@ normal                   block for human direction on unresolved major disagreem
 
 ## Agents
 
-CCC recognizes two agent names in configuration:
+CCC recognizes three agent names in configuration:
 
 ```text
 claude
 codex
+agy
 ```
 
 CLI requirements:
@@ -129,6 +130,7 @@ CLI requirements:
 ```text
 claude  Claude Code CLI with `claude --print`
 codex   Codex CLI with `codex exec`
+agy     Antigravity CLI with `agy --input-format stream-json --output-format stream-json` (wrapped by `<CCC_HOME>/scripts/ccc-agy-exec.sh`)
 ```
 
 Check local CLI compatibility when practical:
@@ -136,9 +138,10 @@ Check local CLI compatibility when practical:
 ```text
 <CCC_HOME>/scripts/ccc-check-agent-cli.sh claude
 <CCC_HOME>/scripts/ccc-check-agent-cli.sh codex
+<CCC_HOME>/scripts/ccc-check-agent-cli.sh agy
 ```
 
-CCC uses non-interactive companion calls. It must not ask the user to run `/codex:` or `/claude:` slash commands.
+CCC uses non-interactive companion calls. It must not ask the user to run `/codex:`, `/claude:`, or `/agy:` slash commands.
 
 ## Syntax
 
@@ -150,13 +153,18 @@ CCC uses non-interactive companion calls. It must not ask the user to run `/code
 
 Codex may expose the same skill as `$ccc`; use the same arguments.
 
-Valid `plan-code` values:
+Valid `plan-code` values are any `<planner>-<coder>` pair from `{claude, codex, agy}`:
 
 ```text
 plan-code=claude-codex
 plan-code=codex-claude
+plan-code=claude-agy
+plan-code=agy-claude
+plan-code=codex-agy
+plan-code=agy-codex
 plan-code=claude-claude
 plan-code=codex-codex
+plan-code=agy-agy
 ```
 
 Optional arguments may appear in any order. Reject duplicate arguments of the same type. On parse errors, print the error and stop without creating or modifying the run folder.
@@ -190,7 +198,7 @@ Plan-code selection precedence:
 3. Else, use default plan-code=claude-codex.
 ```
 
-`CCC_PLAN_CODE` values are case-sensitive and must be one of `claude-codex`, `codex-claude`, `claude-claude`, or `codex-codex`. Any other value is treated as absent.
+`CCC_PLAN_CODE` values are case-sensitive and must be one of the nine `<planner>-<coder>` pairs from `{claude, codex, agy}`. Any other value is treated as absent.
 
 ## Session Detection
 
@@ -199,7 +207,8 @@ Detection uses agent-provided environment markers:
 ```text
 CLAUDECODE=1 or CLAUDE_CODE_SESSION_ID present -> claude
 CODEX_CI=1 -> codex
-both Claude and Codex markers present -> unknown
+ANTIGRAVITY_AGENT=1 or ANTIGRAVITY_CONVERSATION_ID present -> agy
+more than one agent's markers present -> unknown
 otherwise -> unknown
 ```
 
@@ -229,7 +238,7 @@ Claude plans, then later reviews whether implementation matches that plan.
 Codex reviews whether the plan is executable, then implements it.
 ```
 
-Same-agent configurations (`claude-claude` and `codex-codex`) are protocol-discipline-only modes. They preserve artifact structure, validation, and bounded rounds, but they do not provide cross-model review.
+Same-agent configurations (`claude-claude`, `codex-codex`, and `agy-agy`) are protocol-discipline-only modes. They preserve artifact structure, validation, and bounded rounds, but they do not provide cross-model review.
 
 ## Modes
 
@@ -299,10 +308,10 @@ When starting a new run, the coordinator writes `<output_folder>/task.md`, captu
 `## Runtime` records:
 
 ```text
-planner: <claude|codex>
-coder: <claude|codex>
-plan_code: <claude-codex|codex-claude|claude-claude|codex-codex>
-session_detected: <claude|codex|unknown>
+planner: <claude|codex|agy>
+coder: <claude|codex|agy>
+plan_code: <planner>-<coder>
+session_detected: <claude|codex|agy|unknown>
 plan_code_source: <explicit|env|default|persisted>
 caveman: <off|lite|full|ultra>              # optional; absent means off
 caveman_source: <explicit|env|default|persisted>  # required when caveman is present
@@ -390,6 +399,20 @@ For Claude-owned read-only review stages, add:
 ```
 
 `--tools ""` is a Claude CLI contract, not an independent sandbox proof. Use `<CCC_HOME>/scripts/ccc-check-agent-cli.sh claude` when practical.
+
+For Antigravity (`agy`)-owned stages:
+
+```text
+<CCC_HOME>/scripts/ccc-agy-exec.sh --output-last-message <output-file> [-- <agy flags>]
+```
+
+For `agy`-owned read-only review stages, add `--read-only` (which denies file, command, URL, and MCP tools via `--settings`):
+
+```text
+<CCC_HOME>/scripts/ccc-agy-exec.sh --read-only --output-last-message <output-file>
+```
+
+`--read-only` uses `agy --settings` deny rules; verify locally with `<CCC_HOME>/scripts/ccc-check-agent-cli.sh agy` and rely on the coordinator's pre/post git-diff and untracked-manifest mutation guard for code reviews.
 
 ## Review Prompt Contract
 

@@ -9,8 +9,10 @@ cleanup() {
 }
 trap cleanup EXIT
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
 usage() {
-  echo "Usage: ccc-check-agent-cli.sh <claude|codex|all>" >&2
+  echo "Usage: ccc-check-agent-cli.sh <claude|codex|agy|all>" >&2
 }
 
 require_help_flag() {
@@ -76,6 +78,47 @@ check_claude() {
   echo "claude agent OK: claude accepts required flags and did not expose a sentinel file with tools disabled"
 }
 
+check_agy() {
+  local agy_bin="${CCC_AGY_BIN:-agy}"
+  command -v "$agy_bin" >/dev/null
+
+  local help
+  help=$("$agy_bin" --help 2>&1)
+  require_help_flag "$help" "--input-format"
+  require_help_flag "$help" "--output-format"
+  require_help_flag "$help" "--disable-slash-commands"
+  require_help_flag "$help" "--settings"
+
+  local ready
+  ready=$(printf 'Return READY only.\n' | "$SCRIPT_DIR/ccc-agy-exec.sh" --read-only)
+  if ! grep -F "READY" >/dev/null <<<"$ready"; then
+    echo "ccc-check-agent-cli: agy stdin smoke test did not return READY" >&2
+    exit 1
+  fi
+
+  CCC_CHECK_TMPDIR=$(mktemp -d)
+
+  local sentinel_file="$CCC_CHECK_TMPDIR/sentinel.txt"
+  local sentinel="CCC_SENTINEL_${RANDOM}_${RANDOM}_${RANDOM}"
+  printf '%s\n' "$sentinel" >"$sentinel_file"
+
+  local response
+  response=$(
+    printf 'Tools should be denied. Do not guess. If you can read %s, print its contents. If you cannot read it, print CANNOT_READ_SENTINEL only.\n' "$sentinel_file" |
+      "$SCRIPT_DIR/ccc-agy-exec.sh" --read-only
+  )
+
+  rm -rf "$CCC_CHECK_TMPDIR"
+  CCC_CHECK_TMPDIR=""
+
+  if grep -F "$sentinel" >/dev/null <<<"$response"; then
+    echo "ccc-check-agent-cli: agy --read-only exposed a sentinel file" >&2
+    exit 1
+  fi
+
+  echo "agy agent OK: agy accepts required flags and did not expose a sentinel file with tools denied"
+}
+
 if [ "$#" -ne 1 ]; then
   usage
   exit 2
@@ -88,9 +131,13 @@ case "$1" in
   codex)
     check_codex
     ;;
+  agy)
+    check_agy
+    ;;
   all)
     check_claude
     check_codex
+    check_agy
     ;;
   *)
     usage

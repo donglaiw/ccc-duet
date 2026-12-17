@@ -1,6 +1,6 @@
 # ccc-duet
 
-CCC is a small workflow for using Claude Code and Codex on one code change. One agent plans, one agent implements, and each reviews the other at the handoff points. You run CCC from whichever agent session you want as the coordinator.
+CCC is a small workflow for using Claude Code, Codex, and Antigravity (`agy`) on one code change. One agent plans, one agent implements, and each reviews the other at the handoff points. You run CCC from whichever agent session you want as the coordinator.
 
 CCC reduces coordination tokens with finding IDs, delta handoffs between rounds, and per-stage protocol snapshots. Caveman-style prose compression is available as an opt-in (`caveman=lite|full|ultra`); the default `caveman=off` keeps normal prose for maximum plan and code quality. A [ponytail](https://github.com/DietrichGebert/ponytail) code-economy level is also opt-in (`ponytail=lite|full|ultra`): plans and code aim for the smallest complete change, and reviews flag code the plan does not need; the default `ponytail=off` leaves scope to the plan alone.
 
@@ -45,6 +45,7 @@ Install the five skills (`ccc`, `ccc-plan`, `ccc-plan-review`, `ccc-code`, `ccc-
 
 ```text
 scripts/ccc-install.sh                      # symlink into ~/.claude/skills
+scripts/ccc-install.sh --dest ~/.gemini/config/skills  # symlink for Antigravity (agy)
 scripts/ccc-install.sh --copy               # checkout-independent copy
 scripts/ccc-install.sh --dest DIR --force   # another skills dir, replacing existing
 scripts/ccc-install.sh --no-caveman         # skip caveman
@@ -53,7 +54,7 @@ scripts/ccc-install.sh --no-ponytail        # skip ponytail
 scripts/ccc-install.sh --ponytail-src FILE  # offline: local ponytail SKILL.md (hash still checked)
 ```
 
-After install, the coordinator is available as `/ccc` in Claude Code or `$ccc` in Codex.
+After install, the coordinator is available as `/ccc` in Claude Code or Antigravity (`agy`), or `$ccc` in Codex.
 
 Do not install by copying `skills/<name>/` by hand. Each `SKILL.md` reads `<CCC_HOME>/protocol/CCC_PROTOCOL.md` and runs `<CCC_HOME>/scripts/*.sh`, where `<CCC_HOME>` resolves to the skill's own directory. The skills carry `protocol/` and `scripts/` as relative symlinks into this checkout, so a plain `cp -R` leaves them dangling and the run starts without its protocol. `ccc-install.sh --copy` dereferences them; `--link` keeps them pointing here.
 
@@ -69,6 +70,7 @@ Optional CLI checks:
 ```text
 scripts/ccc-check-agent-cli.sh codex
 scripts/ccc-check-agent-cli.sh claude
+scripts/ccc-check-agent-cli.sh agy
 ```
 
 ## Quick Start
@@ -118,5 +120,6 @@ With the default `p2-c2`, each side can request up to two revisions (`plan_v0 ->
 ```text
 scripts/ccc-validate.sh examples/runs/hello-world
 scripts/ccc-validate.sh examples/runs/hello-world-codex-session
+scripts/ccc-validate.sh examples/runs/hello-world-agy-session
 scripts/ccc-validate.sh examples/runs/hello-world-auto-override
 ```

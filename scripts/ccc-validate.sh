@@ -111,19 +111,20 @@ def parse_run_md() -> tuple[str, str, dict]:
     plan_code = runtime.get("plan_code")
     session_detected = runtime.get("session_detected")
     plan_code_source = runtime.get("plan_code_source")
-    agents = {"claude", "codex"}
+    agents = {"claude", "codex", "agy"}
+    valid_plan_codes = {f"{p}-{c}" for p in agents for c in agents}
     if planner not in agents:
-        err("run.md: Runtime planner must be claude or codex")
+        err("run.md: Runtime planner must be claude, codex, or agy")
     if coder not in agents:
-        err("run.md: Runtime coder must be claude or codex")
+        err("run.md: Runtime coder must be claude, codex, or agy")
     if planner in agents and coder in agents:
         expected_plan_code = f"{planner}-{coder}"
         if plan_code != expected_plan_code:
             err(f"run.md: Runtime plan_code must be {expected_plan_code}")
-    if plan_code not in {"claude-codex", "codex-claude", "claude-claude", "codex-codex"}:
+    if plan_code not in valid_plan_codes:
         err("run.md: Runtime plan_code has invalid value")
-    if session_detected not in {"claude", "codex", "unknown"}:
-        err("run.md: Runtime session_detected must be claude, codex, or unknown")
+    if session_detected not in {"claude", "codex", "agy", "unknown"}:
+        err("run.md: Runtime session_detected must be claude, codex, agy, or unknown")
     if plan_code_source not in {"explicit", "env", "default", "persisted"}:
         err("run.md: Runtime plan_code_source must be explicit, env, default, or persisted")
     for opt in ("caveman", "ponytail"):
